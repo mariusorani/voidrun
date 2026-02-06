@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOIDRUN — Survive the Void</title>
+  <meta name="description" content="VOIDRUN: A fast-paced space survival shooter. Dodge enemies, fight bosses, climb the global leaderboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            orbitron: ['Orbitron', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            void: {
+              bg: '#0a0a0f',
+              deep: '#06060a',
+              cyan: '#00fff2',
+              pink: '#ff00e5',
+              purple: '#8b5cf6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0f;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ── Starfield ─────────────────────────────────────────────── */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Glitch Title ──────────────────────────────────────────── */
+    .glitch {
+      position: relative;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(4rem, 12vw, 10rem);
+      letter-spacing: 0.15em;
+      color: #fff;
+      text-shadow:
+        0 0 10px rgba(0, 255, 242, 0.5),
+        0 0 40px rgba(0, 255, 242, 0.2),
+        0 0 80px rgba(0, 255, 242, 0.1);
+      animation: glitch-skew 4s infinite linear alternate-reverse;
+    }
+
+    .glitch::before,
+    .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glitch::before {
+      color: #00fff2;
+      animation: glitch-effect 3s infinite linear alternate-reverse;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+      transform: translate(-3px, -2px);
+      opacity: 0.8;
+    }
+
+    .glitch::after {
+      color: #ff00e5;
+      animation: glitch-effect 2s infinite linear alternate-reverse;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+      transform: translate(3px, 2px);
+      opacity: 0.8;
+    }
+
+    @keyframes glitch-effect {
+      0%   { clip-path: polygon(0 2%,  100% 2%,  100% 5%,  0 5%);  transform: translate(2px, 0); }
+      10%  { clip-path: polygon(0 15%, 100% 15%, 100% 20%, 0 20%); transform: translate(-2px, 0); }
+      20%  { clip-path: polygon(0 10%, 100% 10%, 100% 20%, 0 20%); transform: translate(3px, 0); }
+      30%  { clip-path: polygon(0 1%,  100% 1%,  100% 2%,  0 2%);  transform: translate(-1px, 0); }
+      40%  { clip-path: polygon(0 33%, 100% 33%, 100% 35%, 0 35%); transform: translate(1px, 0); }
+      50%  { clip-path: polygon(0 44%, 100% 44%, 100% 48%, 0 48%); transform: translate(-3px, 0); }
+      60%  { clip-path: polygon(0 50%, 100% 50%, 100% 55%, 0 55%); transform: translate(2px, 0); }
+      70%  { clip-path: polygon(0 70%, 100% 70%, 100% 72%, 0 72%); transform: translate(-1px, 0); }
+      80%  { clip-path: polygon(0 80%, 100% 80%, 100% 85%, 0 85%); transform: translate(3px, 0); }
+      90%  { clip-path: polygon(0 90%, 100% 90%, 100% 95%, 0 95%); transform: translate(-2px, 0); }
+      100% { clip-path: polygon(0 60%, 100% 60%, 100% 65%, 0 65%); transform: translate(1px, 0); }
+    }
+
+    @keyframes glitch-skew {
+      0%   { transform: skew(0deg); }
+      20%  { transform: skew(-0.5deg); }
+      40%  { transform: skew(0.8deg); }
+      60%  { transform: skew(-0.3deg); }
+      80%  { transform: skew(0.5deg); }
+      100% { transform: skew(0deg); }
+    }
+
+    /* ── Subtitle fade-in ──────────────────────────────────────── */
+    .subtitle-fade {
+      animation: fadeInUp 1.5s ease-out 0.5s both;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Neon CTA Button ───────────────────────────────────────── */
+    .neon-btn {
+      position: relative;
+      display: inline-block;
+      padding: 1.1rem 3.5rem;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.2em;
+      color: #00fff2;
+      border: 2px solid #00fff2;
+      background: transparent;
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      animation: neon-pulse 2s ease-in-out infinite, fadeInUp 1.5s ease-out 1s both;
+    }
+
+    .neon-btn::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border: 1px solid rgba(0, 255, 242, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .neon-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 255, 242, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .neon-btn:hover {
+      color: #0a0a0f;
+      background: #00fff2;
+      box-shadow:
+        0 0 20px rgba(0, 255, 242, 0.6),
+        0 0 60px rgba(0, 255, 242, 0.3),
+        0 0 100px rgba(0, 255, 242, 0.1),
+        inset 0 0 20px rgba(0, 255, 242, 0.3);
+      text-shadow: none;
+    }
+
+    .neon-btn:hover::before {
+      inset: -8px;
+      border-color: rgba(0, 255, 242, 0.5);
+    }
+
+    @keyframes neon-pulse {
+      0%, 100% {
+        box-shadow:
+          0 0 5px rgba(0, 255, 242, 0.2),
+          0 0 20px rgba(0, 255, 242, 0.1);
+        text-shadow: 0 0 10px rgba(0, 255, 242, 0.5);
+      }
+      50% {
+        box-shadow:
+          0 0 10px rgba(0, 255, 242, 0.4),
+          0 0 40px rgba(0, 255, 242, 0.2),
+          0 0 80px rgba(0, 255, 242, 0.1);
+        text-shadow: 0 0 20px rgba(0, 255, 242, 0.8);
+      }
+    }
+
+    /* ── Feature Pills ─────────────────────────────────────────── */
+    .feature-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 9999px;
+      background: rgba(139, 92, 246, 0.08);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.8);
+      transition: all 0.3s ease;
+      animation: fadeInUp 1.5s ease-out both;
+    }
+
+    .feature-pill:nth-child(1) { animation-delay: 1.2s; }
+    .feature-pill:nth-child(2) { animation-delay: 1.4s; }
+    .feature-pill:nth-child(3) { animation-delay: 1.6s; }
+
+    .feature-pill:hover {
+      border-color: rgba(139, 92, 246, 0.8);
+      background: rgba(139, 92, 246, 0.15);
+      box-shadow:
+        0 0 15px rgba(139, 92, 246, 0.2),
+        0 0 30px rgba(139, 92, 246, 0.1);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .feature-pill .pill-icon {
+      font-size: 1rem;
+    }
+
+    /* ── Leaderboard ───────────────────────────────────────────── */
+    .leaderboard-container {
+      animation: fadeInUp 1.5s ease-out 1.8s both;
+    }
+
+    .lb-header {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(0, 255, 242, 0.7);
+      margin-bottom: 1rem;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      transition: background 0.2s;
+    }
+
+    .lb-row:hover {
+      background: rgba(0, 255, 242, 0.03);
+    }
+
+    .lb-rank {
+      color: rgba(0, 255, 242, 0.5);
+      font-weight: 700;
+      width: 2rem;
+    }
+
+    .lb-rank.gold   { color: #ffd700; }
+    .lb-rank.silver { color: #c0c0c0; }
+    .lb-rank.bronze { color: #cd7f32; }
+
+    .lb-name {
+      flex: 1;
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.05em;
+    }
+
+    .lb-score {
+      color: #00fff2;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .lb-empty {
+      color: rgba(255, 255, 255, 0.3);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-align: center;
+      padding: 2rem 0;
+    }
+
+    /* ── Scanline overlay ──────────────────────────────────────── */
+    .scanlines::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1000;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.03) 2px,
+        rgba(0, 0, 0, 0.03) 4px
+      );
+    }
+
+    /* ── Vignette ──────────────────────────────────────────────── */
+    .vignette::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 50%,
+        rgba(10, 10, 15, 0.6) 100%
+      );
+    }
+
+    /* ── Mobile notice ─────────────────────────────────────────── */
+    .mobile-notice {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .mobile-notice {
+        display: block;
+      }
+    }
+
+    /* ── Grid background ───────────────────────────────────────── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0, 255, 242, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 242, 0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+    }
+
+    /* ── Floating particles ────────────────────────────────────── */
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────── */
+    .footer-text {
+      animation: fadeInUp 1.5s ease-out 2.2s both;
+    }
+  </style>
+</head>
+<body class="scanlines vignette">
+
+  <!-- Starfield canvas -->
+  <canvas id="starfield"></canvas>
+
+  <!-- Grid overlay -->
+  <div class="grid-bg"></div>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 py-16">
+
+    <!-- Glitch Title -->
+    <div class="mb-4 select-none">
+      <h1 class="glitch" data-text="VOIDRUN">VOIDRUN</h1>
+    </div>
+
+    <!-- Subtitle -->
+    <p class="subtitle-fade font-inter text-lg sm:text-xl md:text-2xl text-white/50 tracking-[0.3em] font-light mb-12 text-center">
+      Survive the void. Climb the leaderboard.
+    </p>
+
+    <!-- CTA Button -->
+    <a href="/play" class="neon-btn mb-16">
+      PLAY NOW
+    </a>
+
+    <!-- Mobile Notice -->
+    <div class="mobile-notice mb-8">
+      <p class="text-white/30 text-xs font-orbitron tracking-widest text-center border border-white/10 rounded-lg px-4 py-2 bg-white/[0.02]">
+        BEST ON DESKTOP
+      </p>
+    </div>
+
+    <!-- Feature Pills -->
+    <div class="flex flex-wrap justify-center gap-4 mb-20">
+      <div class="feature-pill">
+        <span class="pill-icon">&#9733;</span>
+        5 Enemy Types
+      </div>
+      <div class="feature-pill">
+        <span class="pill-icon">&#9760;</span>
+        Boss Battles
+      </div>
+      <div class="feature-pill">
+        <span class="pill-icon">&#9878;</span>
+        Global Leaderboard
+      </div>
+    </div>
+
+    <!-- Leaderboard Preview -->
+    <div class="leaderboard-container w-full max-w-md">
+      <div class="border border-white/10 rounded-xl bg-white/[0.02] backdrop-blur-sm p-6">
+        <div class="lb-header text-center">Top Pilots</div>
+        <div id="leaderboard">
+          <div class="lb-empty">Loading scores...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer-text relative z-10 text-center pb-8">
+    <p class="text-white/20 text-xs font-inter tracking-[0.15em]">
+      Built in one prompt by 6 AI agents
+    </p>
+  </footer>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════════
+    // Starfield Animation
+    // ═══════════════════════════════════════════════════════════════
+    (function () {
+      const canvas = document.getElementById('starfield');
+      const ctx = canvas.getContext('2d');
+      let w, h, stars;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      function createStars(count) {
+        stars = [];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            z: Math.random() * 3 + 0.5,
+            o: Math.random() * 0.5 + 0.1,
+            pulse: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+
+        for (const star of stars) {
+          star.pulse += 0.02;
+          const flicker = 0.5 + Math.sin(star.pulse) * 0.5;
+          const alpha = star.o * flicker;
+          const size = star.z * 0.8;
+
+          // Subtle color variation
+          const hue = 180 + Math.sin(star.pulse * 0.5) * 20;
+          ctx.fillStyle = 'hsla(' + hue + ', 80%, 80%, ' + alpha + ')';
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, size, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glow for brighter stars
+          if (star.z > 2) {
+            ctx.fillStyle = 'hsla(' + hue + ', 80%, 80%, ' + (alpha * 0.15) + ')';
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, size * 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Slow drift
+          star.y += star.z * 0.08;
+          star.x += Math.sin(star.pulse * 0.3) * 0.05;
+          if (star.y > h + 5) {
+            star.y = -5;
+            star.x = Math.random() * w;
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', function () {
+        resize();
+        createStars(250);
+      });
+
+      resize();
+      createStars(250);
+      draw();
+
+      // ── Occasional shooting star ──────────────────────────────
+      function shootingStar() {
+        var x = Math.random() * w;
+        var y = Math.random() * h * 0.4;
+        var len = 80 + Math.random() * 120;
+        var angle = Math.PI / 4 + Math.random() * 0.3;
+        var speed = 8 + Math.random() * 6;
+        var progress = 0;
+
+        function animate() {
+          progress += speed;
+          var alpha = Math.max(0, 1 - progress / (len * 3));
+          if (alpha <= 0) return;
+
+          var cx = x + Math.cos(angle) * progress;
+          var cy = y + Math.sin(angle) * progress;
+
+          var grad = ctx.createLinearGradient(
+            cx - Math.cos(angle) * len, cy - Math.sin(angle) * len,
+            cx, cy
+          );
+          grad.addColorStop(0, 'rgba(0, 255, 242, 0)');
+          grad.addColorStop(1, 'rgba(0, 255, 242, ' + (alpha * 0.7) + ')');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(angle) * len, cy - Math.sin(angle) * len);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+
+          requestAnimationFrame(animate);
+        }
+
+        animate();
+        setTimeout(shootingStar, 3000 + Math.random() * 5000);
+      }
+
+      setTimeout(shootingStar, 2000);
+    })();
+
+    // ═══════════════════════════════════════════════════════════════
+    // Leaderboard — uses safe DOM methods (no innerHTML)
+    // ═══════════════════════════════════════════════════════════════
+    (function () {
+      var container = document.getElementById('leaderboard');
+
+      function escapeText(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.textContent;
+      }
+
+      function buildRow(entry, index) {
+        var row = document.createElement('div');
+        row.className = 'lb-row';
+
+        var rank = document.createElement('span');
+        rank.className = 'lb-rank';
+        if (index === 0) rank.classList.add('gold');
+        else if (index === 1) rank.classList.add('silver');
+        else if (index === 2) rank.classList.add('bronze');
+        rank.textContent = '#' + (index + 1);
+
+        var name = document.createElement('span');
+        name.className = 'lb-name';
+        name.textContent = escapeText(entry.name || entry.playerName || 'Unknown');
+
+        var score = document.createElement('span');
+        score.className = 'lb-score';
+        score.textContent = (entry.score || 0).toLocaleString();
+
+        row.appendChild(rank);
+        row.appendChild(name);
+        row.appendChild(score);
+        return row;
+      }
+
+      function showEmpty(msg) {
+        while (container.firstChild) container.removeChild(container.firstChild);
+        var empty = document.createElement('div');
+        empty.className = 'lb-empty';
+        empty.textContent = msg;
+        container.appendChild(empty);
+      }
+
+      async function loadLeaderboard() {
+        try {
+          var res = await fetch('/api/leaderboard');
+          if (!res.ok) throw new Error('API unavailable');
+          var data = await res.json();
+          var entries = (data.scores || data.entries || data || []).slice(0, 5);
+
+          if (entries.length === 0) {
+            showEmpty('No scores yet \u2014 be the first pilot.');
+            return;
+          }
+
+          while (container.firstChild) container.removeChild(container.firstChild);
+          entries.forEach(function (entry, i) {
+            container.appendChild(buildRow(entry, i));
+          });
+        } catch (e) {
+          showEmpty('No scores yet \u2014 be the first pilot.');
+        }
+      }
+
+      loadLeaderboard();
+      setInterval(loadLeaderboard, 30000);
+    })();
+
+    // ═══════════════════════════════════════════════════════════════
+    // Floating particles
+    // ═══════════════════════════════════════════════════════════════
+    (function () {
+      var body = document.body;
+      var colors = ['rgba(0,255,242,0.15)', 'rgba(139,92,246,0.12)', 'rgba(255,0,229,0.08)'];
+
+      for (var i = 0; i < 12; i++) {
+        var p = document.createElement('div');
+        p.classList.add('particle');
+        var size = 2 + Math.random() * 4;
+        var x = Math.random() * 100;
+        var duration = 15 + Math.random() * 25;
+        var delay = Math.random() * 10;
+
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = x + '%';
+        p.style.top = (Math.random() * 100) + '%';
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.boxShadow = '0 0 ' + (size * 3) + 'px ' + p.style.background;
+        p.style.animation = 'floatParticle ' + duration + 's ' + delay + 's infinite linear';
+        body.appendChild(p);
+      }
+
+      var style = document.createElement('style');
+      style.textContent = '@keyframes floatParticle { 0% { transform: translateY(0) translateX(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100vh) translateX(50px); opacity: 0; } }';
+      document.head.appendChild(style);
+    })();
+
+    // ═══════════════════════════════════════════════════════════════
+    // Mouse-follow glow (desktop only)
+    // ═══════════════════════════════════════════════════════════════
+    (function () {
+      if (window.innerWidth < 768) return;
+
+      var glow = document.createElement('div');
+      glow.style.cssText = 'position:fixed;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,255,242,0.04) 0%,transparent 70%);pointer-events:none;z-index:1;transform:translate(-50%,-50%);transition:left 0.3s ease-out,top 0.3s ease-out;';
+      document.body.appendChild(glow);
+
+      document.addEventListener('mousemove', function (e) {
+        glow.style.left = e.clientX + 'px';
+        glow.style.top = e.clientY + 'px';
+      });
+    })();
+  </script>
+</body>
+</html>
